@@ -1,0 +1,605 @@
+{
+  "name": "SOC - Splunk IOC Enrichment",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -400,
+        0
+      ],
+      "id": "7ae5b319-893f-4986-9c72-0b0698f94f3e",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_SPLUNK_HOST:8089/services/search/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "search",
+              "value": "search source=\"london.csv\" host=\"SOC-Lab\" sourcetype=\"csv\" | stats count by from | where count > 1000"
+            },
+            {
+              "name": "exec_mode",
+              "value": "oneshot"
+            },
+            {
+              "name": "output_mode",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {
+          "allowUnauthorizedCerts": false
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -288,
+        0
+      ],
+      "id": "9d401849-a7e2-40dc-89b8-88afcae3959a",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "da52b36c-219c-43fc-9c8f-552c584917aa",
+              "name": "ip",
+              "value": "={{ $json.results[0].from.replace(/'/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "e0a8fb61-b817-44a0-9f0f-d1b18b4bef30",
+              "name": "count",
+              "value": "={{ $json.results[0].count }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -176,
+        0
+      ],
+      "id": "954578f7-18e3-489e-a845-6be6335a55a9",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "https://api.abuseipdb.com/api/v2/check",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ipAddress",
+              "value": "={{ $('Edit Fields').item.json.ip }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "YOUR_ABUSEIPDB_API_KEY"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -64,
+        -112
+      ],
+      "id": "0f483491-ec6b-4d50-98f3-510907465fc6",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.virustotal.com/api/v3/ip_addresses/{{ $json.ip }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-apikey",
+              "value": "YOUR_VIRUSTOTAL_API_KEY"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -80,
+        112
+      ],
+      "id": "5d03ddc5-36d4-4717-b0c4-8c7a36f84248",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1735117-1620-44bc-be42-2e7a6c0f7dbd",
+              "name": "ip",
+              "value": "={{ $json.data.ipAddress }}",
+              "type": "string"
+            },
+            {
+              "id": "d68a6503-9bbb-4bcd-89e3-b795fa937c41",
+              "name": "abuse_score",
+              "value": "={{ $json.data.abuseConfidenceScore }}",
+              "type": "number"
+            },
+            {
+              "id": "8bc58e2d-ddb0-40a0-ae0e-ff2eec344f31",
+              "name": "total_reports",
+              "value": "={{ $json.data.totalReports }}",
+              "type": "number"
+            },
+            {
+              "id": "a9f4791f-872f-46fb-ba3f-630427c8702b",
+              "name": "is_whitelisted",
+              "value": "={{ $json.data.isWhitelisted }}",
+              "type": "boolean"
+            },
+            {
+              "id": "9445c301-939c-48bc-8a1d-35c99149584b",
+              "name": "country",
+              "value": "={{ $json.data.countryCode }}",
+              "type": "string"
+            },
+            {
+              "id": "069d25b3-b7e5-45a0-8772-3f9e34883011",
+              "name": "isp",
+              "value": "={{ $json.data.isp }}",
+              "type": "string"
+            },
+            {
+              "id": "c0422a4e-4ae9-4b14-b6ce-4b6b29a1b576",
+              "name": "is_tor",
+              "value": "={{ $json.data.isTor }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        48,
+        -112
+      ],
+      "id": "8983a311-2888-4a16-b3e8-5fdfdff82029",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b22218e8-0dc9-440f-a230-0b5f4cc31a6e",
+              "name": "ip",
+              "value": "={{ $('Edit Fields').item.json.ip }}",
+              "type": "string"
+            },
+            {
+              "id": "41e7297b-0a7c-4624-8b0d-6c4f14bf89b5",
+              "name": "malicious",
+              "value": "={{ $json.data.attributes.last_analysis_stats.malicious }}",
+              "type": "number"
+            },
+            {
+              "id": "9a9cc3c6-8fc2-4dcf-a266-3c7085254280",
+              "name": "suspicious",
+              "value": "={{ $json.data.attributes.last_analysis_stats.suspicious }}",
+              "type": "number"
+            },
+            {
+              "id": "cea9b5c4-b919-4adb-b1c3-76e8b0a3be7a",
+              "name": "harmless",
+              "value": "={{ $json.data.attributes.last_analysis_stats.harmless }}",
+              "type": "number"
+            },
+            {
+              "id": "0bbf0fc4-a821-4c3c-a032-76b35d287832",
+              "name": "undetected",
+              "value": "={{ $json.data.attributes.last_analysis_stats.undetected }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        32,
+        112
+      ],
+      "id": "97b59d1d-bd63-48ac-965c-90ca57e40fbe",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        160,
+        0
+      ],
+      "id": "4f2539f1-754b-4605-8f38-e12ab4cd5b74",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "688515ef-e011-4f80-9521-f0477a0eb40e",
+              "name": "risk_score",
+              "value": "={{ ($json.abuse_score * 0.5) + ($json.malicious * 10) + ($json.suspicious * 5) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        0
+      ],
+      "id": "edb1474b-5aed-4f63-aa1c-18c2b2914f90",
+      "name": "Risk Scoring"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "21285f03-567c-4e59-ba34-ab1db45e2a98",
+              "leftValue": "={{ $json.risk_score }}",
+              "rightValue": 20,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        384,
+        0
+      ],
+      "id": "920c4556-98d8-42a2-a14f-72333d141dca",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_GMAIL",
+        "toEmail": "YOUR_GMAIL",
+        "subject": "=🚨 High Risk IOC Detected - {{ $('Alert Data').item.json.ip }}",
+        "html": "=<h2>🚨 SOC SECURITY ALERT</h2>\n\n<p><b>IP Address:</b> {{ $('Alert Data').item.json.ip }}</p>\n<p><b>Risk Score:</b> {{ $('Alert Data').item.json.risk_score }}</p>\n<p><b>AbuseIPDB Score:</b> {{ $('Alert Data').item.json.abuse_score }}</p>\n<p><b>AbuseIPDB Reports:</b> {{ $('Alert Data').item.json.total_reports }}</p>\n<p><b>VirusTotal Malicious:</b> {{ $('Alert Data').item.json.malicious }}</p>\n<p><b>VirusTotal Suspicious:</b> {{ $('Alert Data').item.json.suspicious }}</p>\n\n<hr>\n\n<h3>🤖 AI SOC Analysis</h3>\n\n<pre style=\"white-space: pre-wrap; font-family: Arial, sans-serif;\">{{ $json.choices[0].message.content }}</pre>\n\n<hr>\n\n<p><i>Generated by n8n SOC Automation</i></p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        224
+      ],
+      "id": "bb999ba9-4cb5-4a05-aa16-4ccf2311ba99",
+      "name": "Send an Email",
+      "webhookId": "",
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ff7fb76d-1e71-48bd-b476-5d89e0487cb8",
+              "name": "alert",
+              "value": "HIGH RISK IOC DETECTED",
+              "type": "string"
+            },
+            {
+              "id": "a77b2d6c-8a46-41a3-8396-97f16508ac1a",
+              "name": "ip",
+              "value": "={{ $json.ip }}",
+              "type": "string"
+            },
+            {
+              "id": "e788d435-54a4-4bc7-afea-4c41759a0180",
+              "name": "risk_score",
+              "value": "={{ $json.risk_score }}",
+              "type": "number"
+            },
+            {
+              "id": "82ab4f26-8385-4fc2-80e0-79d7a08a999a",
+              "name": "abuse_score",
+              "value": "={{ $json.abuse_score }}",
+              "type": "number"
+            },
+            {
+              "id": "dcd25bbe-7b0c-46b2-ac6b-2aa3ee719742",
+              "name": "total_reports",
+              "value": "={{ $json.total_reports }}",
+              "type": "number"
+            },
+            {
+              "id": "7ab27faa-eb26-4e3b-82e8-6d8d47e0074f",
+              "name": "malicious",
+              "value": "={{ $json.malicious }}",
+              "type": "number"
+            },
+            {
+              "id": "e75dcea6-b6c7-4707-8f6e-c5392265ce81",
+              "name": "suspicious",
+              "value": "={{ $json.suspicious }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        496,
+        0
+      ],
+      "id": "562e3c19-4e47-4af7-aa46-d4e9cac41835",
+      "name": "Alert Data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_OPENROUTER_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openrouter/free\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"You are a SOC analyst assistant.\\n\\nAnalyze this IOC:\\n\\nIP Address: {{ $json.ip }}\\nRisk Score: {{ $json.risk_score }}\\nAbuseIPDB Score: {{ $json.abuse_score }}\\nTotal Reports: {{ $json.total_reports }}\\nVirusTotal Malicious: {{ $json.malicious }}\\nVirusTotal Suspicious: {{ $json.suspicious }}\\n\\nProvide:\\n1. Severity\\n2. Key evidence\\n3. Analyst assessment\\n4. Recommended investigation steps\\n5. Whether further investigation is required.\\n\\nDo not invent information. Distinguish facts from assumptions.\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        384,
+        224
+      ],
+      "id": "fadf9698-fc17-4818-af03-c67650c266ae",
+      "name": "HTTP Request3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Risk Scoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Risk Scoring": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Alert Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Data": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "ae29f799-de02-42f3-9f92-073811b0a2a6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": ""
+  },
+  "nodeGroups": [],
+  "id": "aDiSmI0lsnf5SFNZ",
+  "tags": []
+}
